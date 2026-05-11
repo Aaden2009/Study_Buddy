@@ -1,0 +1,7 @@
+{
+  "name": "Study Buddy",
+  "description": "A comprehensive student productivity app featuring focus tools, note-based quizzes, standardized test prep, and a Socratic AI tutor.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Stores user settings and overall progress.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "totalFocusMinutes": { "type": "number" },
+        "masteredQuestionsCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Note": {
+      "title": "Note",
+      "description": "A set of notes pasted by the user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "term": { "type": "string" },
+              "definition": { "type": "string" }
+            }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "title", "content"]
+    },
+    "WeakQuestion": {
+      "title": "Weak Question",
+      "description": "A question the user answered incorrectly.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "questionHash": { "type": "string" },
+        "questionData": { "type": "object" },
+        "source": { "type": "string" },
+        "streak": { "type": "number" },
+        "lastAnsweredAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "questionHash", "questionData", "streak"]
+    },
+    "FocusSession": {
+      "title": "Focus Session",
+      "description": "A completed Pomodoro focus session.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "duration": { "type": "number" },
+        "type": { "type": "string", "enum": ["focus", "short-break", "long-break"] },
+        "completedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "duration", "type", "completedAt"]
+    },
+    "CustomSound": {
+      "title": "Custom Sound",
+      "description": "A user-uploaded study track.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "url": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "url", "createdAt"]
+    },
+    "TutorSession": {
+      "title": "Tutor Session",
+      "description": "A saved Socratic tutoring conversation.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "subject": { "type": "string" },
+        "messages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "role": { "type": "string", "enum": ["user", "assistant"] },
+              "text": { "type": "string" }
+            }
+          }
+        },
+        "lastUpdatedAt": { "type": "string", "format": "date-time" },
+        "title": { "type": "string" }
+      },
+      "required": ["uid", "subject", "messages", "lastUpdatedAt"]
+    },
+    "Resource": {
+      "title": "Resource",
+      "description": "A study resource saved by the user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "title": { "type": "string" },
+        "url": { "type": "string" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "title", "url", "category", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "UserProfile",
+      "description": "User profile documents."
+    },
+    "/users/{uid}/notes/{noteId}": {
+      "schema": "Note",
+      "description": "User notes and flashcards."
+    },
+    "/users/{uid}/customSounds/{soundId}": {
+      "schema": "CustomSound",
+      "description": "User-uploaded study tracks."
+    },
+    "/users/{uid}/weakQuestions/{questionId}": {
+      "schema": "WeakQuestion",
+      "description": "Questions in the targeted practice queue."
+    },
+    "/users/{uid}/focusSessions/{sessionId}": {
+      "schema": "FocusSession",
+      "description": "History of focus sessions."
+    },
+    "/users/{uid}/tutorSessions/{sessionId}": {
+      "schema": "TutorSession",
+      "description": "Saved Socratic tutoring conversations."
+    },
+    "/users/{uid}/resources/{resourceId}": {
+      "schema": "Resource",
+      "description": "Personalized study resources and bookmarks."
+    }
+  }
+}

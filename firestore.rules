@@ -1,0 +1,117 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Domain Validators
+    function isValidUser(data) {
+      return hasOnlyAllowedFields(['uid', 'displayName', 'email', 'totalFocusMinutes', 'masteredQuestionsCount', 'createdAt']) &&
+             data.uid == request.auth.uid &&
+             isValidEmail(data.email);
+    }
+
+    function isValidNote(data) {
+      return hasOnlyAllowedFields(['uid', 'title', 'content', 'questions', 'createdAt']) &&
+             data.uid == request.auth.uid &&
+             data.title is string && data.title.size() > 0 && data.title.size() < 200 &&
+             data.content is string && data.content.size() < 50000;
+    }
+
+    function isValidWeakQuestion(data) {
+      return hasOnlyAllowedFields(['uid', 'questionHash', 'questionData', 'source', 'streak', 'lastAnsweredAt']) &&
+             data.uid == request.auth.uid &&
+             data.streak is number && data.streak >= 0 && data.streak <= 10;
+    }
+
+    function isValidFocusSession(data) {
+      return hasOnlyAllowedFields(['uid', 'duration', 'type', 'completedAt']) &&
+             data.uid == request.auth.uid &&
+             data.duration is number && data.duration > 0 &&
+             data.type in ['focus', 'short-break', 'long-break'];
+    }
+
+    function isValidUrl(url) {
+      return url is string && (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    function isValidCustomSound(data) {
+      return hasOnlyAllowedFields(['uid', 'name', 'url', 'createdAt']) &&
+             data.uid == request.auth.uid &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             isValidUrl(data.url);
+    }
+
+    function isValidTutorSession(data) {
+      return hasOnlyAllowedFields(['uid', 'subject', 'messages', 'lastUpdatedAt', 'title']) &&
+             data.uid == request.auth.uid &&
+             data.subject is string &&
+             data.messages is list &&
+             data.messages.size() <= 100;
+    }
+
+    function isValidResource(data) {
+      return hasOnlyAllowedFields(['uid', 'title', 'url', 'category', 'description', 'createdAt']) &&
+             data.uid == request.auth.uid &&
+             data.title is string && data.title.size() > 0 && data.title.size() < 200 &&
+             isValidUrl(data.url);
+    }
+
+    // Rules
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && isValidUser(request.resource.data);
+      allow update: if isOwner(uid) && isValidUser(request.resource.data);
+
+      match /notes/{noteId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidNote(request.resource.data);
+        allow update: if isOwner(uid) && isValidNote(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /weakQuestions/{questionId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidWeakQuestion(request.resource.data);
+        allow update: if isOwner(uid) && isValidWeakQuestion(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /focusSessions/{sessionId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidFocusSession(request.resource.data);
+      }
+
+      match /customSounds/{soundId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidCustomSound(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /tutorSessions/{sessionId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidTutorSession(request.resource.data);
+        allow update: if isOwner(uid) && isValidTutorSession(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /resources/{resourceId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidResource(request.resource.data);
+        allow update: if isOwner(uid) && isValidResource(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+    }
+  }
+}
